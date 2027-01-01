@@ -21,7 +21,6 @@ from src.recommender import (
 
 
 def test_no_sklearn_cluster_imports() -> None:
-    """Enforce pure-NumPy K-Means requirement: no sklearn.cluster imports."""
     source = Path("src/recommender.py").read_text(encoding="utf-8")
     tree = ast.parse(source)
     for node in ast.walk(tree):

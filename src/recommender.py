@@ -2,8 +2,8 @@
 
 Loads precomputed Phase 1 artifacts (`artifacts/track_vectors.parquet` and
 `artifacts/tracks_meta.parquet`), discovers musical sub-vibes via a pure-NumPy
-K-Means++ implementation with automatic Elbow selection, retrieves tracks with
-vectorized cosine similarity, enforces playlist exclusion and max-1-song-per-
+K-Means implementation with automatic Elbow selection, retrieves tracks with
+vectorised cosine similarity, enforces playlist exclusion and max-1-song-per-
 artist diversity, and reserves 1 slot for a cross-genre serendipity discovery.
 """
 
@@ -65,7 +65,7 @@ def cosine_similarity(A: np.ndarray, B: np.ndarray) -> np.ndarray:
 
 
 class CustomKMeans:
-    """Pure-NumPy K-Means clustering with K-Means++ initialization."""
+    """Pure-NumPy K-Means clustering with K-Means initialization."""
 
     def __init__(
         self,
@@ -122,7 +122,7 @@ class CustomKMeans:
         return np.maximum(sq_dists, 0.0)
 
     def fit(self, X: np.ndarray) -> "CustomKMeans":
-        """Fit K-Means++ clustering to array X of shape (n_samples, n_features)."""
+        """Fit K-Means clustering to array X of shape (n_samples, n_features)."""
         X_arr = np.asarray(X, dtype=np.float64)
         if X_arr.ndim != 2 or X_arr.shape[0] == 0:
             raise ValueError("X must be a non-empty 2D array.")
@@ -299,8 +299,13 @@ class SpotifyRecommender:
             )
 
         # Precompute normalized lookups for fast filtering during recommendation
+        self._track_ids: list[str] = [str(tid) for tid in self.meta_df["track_id"]]
+        self._title_artist_keys: list[tuple[str, str]] = [
+            (str(t).strip().lower(), str(a).strip().lower())
+            for t, a in zip(self.meta_df["clean_title"], self.meta_df["clean_artist"])
+        ]
         self._id_to_idx: dict[str, int] = {
-            str(tid): i for i, tid in enumerate(self.meta_df["track_id"])
+            tid: i for i, tid in enumerate(self._track_ids)
         }
         self._genre_sets: list[set[str]] = [
             _parse_genres(g) for g in self.meta_df["track_genre"]
@@ -397,11 +402,9 @@ class SpotifyRecommender:
         def _is_eligible(idx: int) -> bool:
             if idx in chosen_indices:
                 return False
-            row = self.meta_df.iloc[idx]
-            if str(row["track_id"]) in excluded_ids:
+            if self._track_ids[idx] in excluded_ids:
                 return False
-            key = (str(row["clean_title"]).strip().lower(), str(row["clean_artist"]).strip().lower())
-            if key in excluded_title_artist:
+            if self._title_artist_keys[idx] in excluded_title_artist:
                 return False
             cand_artists = self._artist_sets[idx]
             if cand_artists and not cand_artists.isdisjoint(used_artists):
