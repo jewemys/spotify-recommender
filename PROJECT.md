@@ -21,7 +21,7 @@ An end-to-end machine learning recommendation web app that analyzes a user's Spo
    - Persist feedback events in SQLite (`data/feedback.db`) for offline evaluation.
 
 ## 3. Non-Negotiable ML & Engineering Constraints
-- **Feature Engineering (`src/pipeline.py`):** Use `StandardScaler` on continuous audio features (to handle tempo/loudness outliers), `OneHotEncoder` on categorical musical keys/modes, and weighted `TfidfVectorizer` on genre/artist tags. Save artifacts with `parquet` and `joblib`.
+- **Feature Engineering (`src/pipeline.py`):** Use `StandardScaler` on continuous audio features (to handle tempo/loudness outliers), and weighted `OneHotEncoder` on genre/artist tags. Save artifacts with `parquet` and `joblib`.
 - **No Data Leakage:** Fit all scalers and encoders strictly on the catalog build step; never refit during inference. Always filter out tracks already present in the user's input playlist.
 - **Backend (`app/main.py`):** FastAPI server loading precomputed vector artifacts at startup for <50ms inference.
 - **Evaluation (`src/evaluate.py`):** Offline evaluation script measuring **NDCG@10** and **Artist Diversity** on held-out playlist tracks.
