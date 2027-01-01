@@ -16,14 +16,12 @@ from pathlib import Path
 from typing import Sequence
 
 import numpy as np
-import pandas as pd
 
 from src.recommender import (
     DEFAULT_META_PATH,
     DEFAULT_VECTORS_PATH,
     SpotifyRecommender,
     _allocate_slots,
-    _parse_genres,
     cosine_similarity,
     select_optimal_kmeans,
 )

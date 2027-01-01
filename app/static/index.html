@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Spotify Aero Recommender</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <!-- Classic Windows 7 / Vista Atmospheric Backdrop -->
+  <div class="aero-backdrop" aria-hidden="true">
+    <div class="aero-aurora aurora-1"></div>
+    <div class="aero-aurora aurora-2"></div>
+  </div>
+
+  <main class="app-shell">
+    <!-- Aero Glass Window Header -->
+    <header class="aero-panel hero-header">
+      <div class="brand-row">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 18V5l12-2v13"></path>
+            <circle cx="6" cy="18" r="3"></circle>
+            <circle cx="18" cy="16" r="3"></circle>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>Spotify Aero Recommender</h1>
+          <p class="subtitle">Adaptive sub-vibe clustering · Rocchio feedback · Cross-genre discovery</p>
+        </div>
+      </div>
+      <div class="header-badges">
+        <span class="status-tag" id="catalog-chip">81k+ Tracks</span>
+        <span class="status-tag" id="latency-chip">Ready</span>
+        <span class="status-tag" id="oauth-status-chip">Guest Mode</span>
+      </div>
+    </header>
+
+    <!-- Mode Switcher & Input Panel -->
+    <section class="aero-panel input-panel">
+      <nav class="tab-bar" role="tablist" aria-label="Playlist input mode">
+        <button class="aero-tab active" data-tab="samples" role="tab" aria-selected="true" id="tab-samples">
+          Sample Playlists
+        </button>
+        <button class="aero-tab" data-tab="url" role="tab" aria-selected="false" id="tab-url">
+          Public Playlist URL
+        </button>
+        <button class="aero-tab" data-tab="spotify" role="tab" aria-selected="false" id="tab-spotify">
+          Connect Spotify
+        </button>
+      </nav>
+
+      <!-- Tab: Sample Playlists -->
+      <div class="tab-pane active" id="pane-samples" role="tabpanel">
+        <p class="pane-hint">Select a curated multi-genre playlist to discover sub-vibes immediately without login.</p>
+        <div class="sample-grid" id="sample-playlists-grid">
+          <div class="loading-box">Loading curated playlists...</div>
+        </div>
+      </div>
+
+      <!-- Tab: Public Playlist URL -->
+      <div class="tab-pane" id="pane-url" role="tabpanel">
+        <p class="pane-hint">Paste any public Spotify playlist URL. Tracks are matched against the local catalog and clustered by audio profile.</p>
+        <form id="url-form" class="url-form">
+          <input
+            type="url"
+            id="playlist-url-input"
+            class="aero-input"
+            placeholder="https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M"
+            required
+          />
+          <button type="submit" class="aero-btn btn-primary" id="url-submit-btn">
+            Analyze &amp; Recommend
+          </button>
+        </form>
+      </div>
+
+      <!-- Tab: Connect Spotify OAuth -->
+      <div class="tab-pane" id="pane-spotify" role="tabpanel">
+        <div id="oauth-disabled-box" class="oauth-notice hidden">
+          <p><strong>Spotify OAuth is currently disabled.</strong></p>
+          <p id="oauth-disabled-reason">Set <code>SPOTIFY_CLIENT_ID</code> and <code>SPOTIFY_CLIENT_SECRET</code> in <code>.env</code> to enable account sign-in and playlist export.</p>
+          <p class="pane-hint">Public Playlist URL and Sample Playlists remain fully functional.</p>
+        </div>
+
+        <div id="oauth-login-box" class="oauth-box hidden">
+          <p class="pane-hint">Connect your Spotify account to load personal playlists and export accepted recommendations.</p>
+          <a href="/auth/login" class="aero-btn btn-primary" id="oauth-connect-btn">
+            Connect Spotify Account
+          </a>
+        </div>
+
+        <div id="oauth-connected-box" class="hidden">
+          <div class="connected-bar">
+            <span class="status-tag tag-accent">Connected to Spotify</span>
+            <button type="button" class="aero-btn btn-sm" id="oauth-logout-btn">Disconnect</button>
+          </div>
+          <div class="sample-grid" id="user-playlists-grid">
+            <div class="loading-box">Loading your playlists...</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Status / Error Banner -->
+    <div id="status-banner" class="aero-panel status-banner hidden" role="status"></div>
+
+    <!-- Results Section -->
+    <section id="results-section" class="hidden">
+      <!-- Sub-Vibe Clusters Panel -->
+      <div class="aero-panel cluster-panel">
+        <div class="section-head">
+          <div>
+            <h2>Discovered Sub-Vibe Clusters</h2>
+            <p class="section-sub" id="cluster-subtitle">Automatic Elbow K-Means clustering on your playlist</p>
+          </div>
+          <div class="feedback-stats">
+            <span class="status-tag" id="stat-likes">0 Likes</span>
+            <span class="status-tag" id="stat-dislikes">0 Dislikes</span>
+            <span class="status-tag tag-discovery" id="stat-serendipity">1 Discovery Slot</span>
+          </div>
+        </div>
+        <div class="cluster-grid" id="cluster-orbs"></div>
+      </div>
+
+      <!-- Recommendation Cards -->
+      <div class="aero-panel recs-panel">
+        <div class="section-head">
+          <div>
+            <h2>Recommended For You</h2>
+            <p class="section-sub" id="recs-subtitle">Rate tracks to shift cluster centroids in real time using Rocchio feedback</p>
+          </div>
+        </div>
+        <div class="recs-list" id="recommendations-list"></div>
+      </div>
+    </section>
+
+    <footer class="aero-footer">
+      <span>Spotify Aero Recommender · Pure-NumPy K-Means++ · Cosine Similarity · Rocchio Feedback</span>
+    </footer>
+  </main>
+
+  <!-- Export Playlist Modal -->
+  <div id="export-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="export-modal-title">
+    <div class="aero-panel modal-card">
+      <div class="modal-head">
+        <h3 id="export-modal-title">Add Track to Spotify Playlist</h3>
+        <button type="button" class="aero-btn btn-icon-close" id="export-modal-close" aria-label="Close">X</button>
+      </div>
+      <p class="pane-hint" id="export-track-label"></p>
+      <div id="export-playlists-list" class="export-list"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="aero-toast hidden" role="alert"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

@@ -79,6 +79,14 @@ def test_apply_rocchio_feedback_math_and_serendipity_boost() -> None:
     assert upd2.n_dislikes == 2
 
 
+    # Empty feedback leaves centroids unchanged and does not crash
+    empty_upd = apply_rocchio_feedback(centroids, [], vectors)
+    assert np.array_equal(empty_upd.updated_centroids, orig_copy)
+    assert empty_upd.excluded_track_ids == set()
+    assert empty_upd.serendipity_slots == BASE_SERENDIPITY_SLOTS
+    assert empty_upd.n_likes == 0 and empty_upd.n_dislikes == 0
+
+
 def test_recommend_with_feedback_excludes_disliked_and_boosts_serendipity() -> None:
     rows: list[dict] = []
     vecs: list[list[float]] = []

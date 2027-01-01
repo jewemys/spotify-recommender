@@ -75,6 +75,17 @@ def test_custom_kmeans_separates_clusters_and_elbow() -> None:
     assert all(curve[i]["inertia"] >= curve[i + 1]["inertia"] - 1e-9 for i in range(len(curve) - 1))
 
 
+def test_kmeans_empty_and_tiny_playlists() -> None:
+    with pytest.raises(ValueError):
+        select_optimal_kmeans(np.empty((0, 3)))
+
+    tiny = np.array([[1.0, 0.0, 0.0], [0.0, 1.0, 0.0]])
+    model, curve = select_optimal_kmeans(tiny)
+    assert model.n_clusters == 1
+    assert len(curve) == 1
+    assert model.labels_ is not None and len(model.labels_) == 2
+
+
 def test_recommender_exclusions_diversity_and_serendipity() -> None:
     """Synthetic catalog verifying proportional allocation, exclusion, 1/artist, and serendipity."""
     # Cluster A (size 6): near [1, 0, 0]

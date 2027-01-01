@@ -269,6 +269,66 @@ def _allocate_slots(cluster_sizes: dict[int, int], total_slots: int) -> dict[int
     return slots
 
 
+def build_cluster_label(
+    cluster_id: int,
+    member_genre_sets: Iterable[set[str]],
+    audio_means: dict[str, float] | None = None,
+) -> tuple[str, list[str]]:
+    """Generate a human-readable cluster label from dominant genre and audio profile.
+
+    Example outputs:
+      - "Cluster 1: Acoustic & Chill"
+      - "Cluster 2: High-Energy Dance"
+    """
+    genre_counts: dict[str, int] = {}
+    for g_set in member_genre_sets:
+        for g in g_set:
+            genre_counts[g] = genre_counts.get(g, 0) + 1
+
+    top_genres = [g for g, _ in sorted(genre_counts.items(), key=lambda kv: (-kv[1], kv[0]))[:3]]
+    primary_genre = top_genres[0].replace("-", " ").title() if top_genres else "Mixed"
+
+    descriptor = ""
+    if audio_means:
+        energy = float(audio_means.get("audio__energy", 0.0))
+        valence = float(audio_means.get("audio__valence", 0.0))
+        acousticness = float(audio_means.get("audio__acousticness", 0.0))
+        danceability = float(audio_means.get("audio__danceability", 0.0))
+        instrumentalness = float(audio_means.get("audio__instrumentalness", 0.0))
+        tempo = float(audio_means.get("audio__tempo", 0.0))
+
+        if energy >= 0.65 and danceability >= 0.35:
+            descriptor = "High-Energy"
+        elif energy >= 0.65 or tempo >= 0.70:
+            descriptor = "Upbeat"
+        elif instrumentalness >= 0.80:
+            descriptor = "Instrumental"
+        elif acousticness >= 0.55 and energy <= -0.25:
+            descriptor = "Acoustic & Chill"
+        elif energy <= -0.45 and valence <= 0.15:
+            descriptor = "Mellow & Calm"
+        elif valence >= 0.55:
+            descriptor = "Bright & Feel-Good"
+        elif danceability >= 0.55:
+            descriptor = "Groovy"
+        elif energy <= -0.20:
+            descriptor = "Chill"
+        else:
+            descriptor = "Balanced"
+
+    if descriptor and descriptor.lower() not in primary_genre.lower():
+        if descriptor == "High-Energy":
+            label = f"Cluster {cluster_id + 1}: High-Energy {primary_genre}"
+        elif descriptor == "Acoustic & Chill" and primary_genre.lower() == "acoustic":
+            label = f"Cluster {cluster_id + 1}: Acoustic & Chill"
+        else:
+            label = f"Cluster {cluster_id + 1}: {primary_genre} & {descriptor}"
+    else:
+        label = f"Cluster {cluster_id + 1}: {primary_genre}"
+
+    return label, top_genres
+
+
 # ---------------------------------------------------------------------------
 # Recommender engine
 # ---------------------------------------------------------------------------

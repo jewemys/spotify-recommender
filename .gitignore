@@ -41,3 +41,9 @@ Thumbs.db
 .vscode/
 .idea/
 *.swp
+
+# Local data & generated ML artifacts
+data/raw/
+data/*.csv
+data/*.db
+artifacts/
